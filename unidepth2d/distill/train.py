@@ -140,7 +140,19 @@ def main():
                          "trim epoch (>=1) is reached")
     ap.add_argument("--max-val-batches", type=int, default=0,
                     help="smoke test: cap validation at N batches (0 = full val split)")
+    ap.add_argument("--seed", type=int, default=-1,
+                    help="seed python/numpy/torch RNGs (v2). -1 = no seeding, i.e. the v1 behaviour. "
+                         "Gives distinct, repeatable init/sampling per seed; cuDNN kernels stay "
+                         "non-deterministic, so runs are not bit-identical")
     args = ap.parse_args()
+    if args.seed >= 0:
+        import random
+        import numpy as np
+        random.seed(args.seed)
+        np.random.seed(args.seed)
+        torch.manual_seed(args.seed)            # also fixes DataLoader worker base seeds
+        torch.cuda.manual_seed_all(args.seed)
+        print(f"seed: {args.seed}")
     cfg = load_config(args.config)
     dcfg = cfg["distill"]
     if args.epochs > 0:
@@ -336,7 +348,8 @@ def main():
                         "batch_size": int(dcfg["batch_size"]), "grad_accum": accum,
                         "samples_per_epoch": int(cfg["data_gt"].get("samples_per_epoch", 0)),
                         "select_metric": str(dcfg.get("select_metric", "mixed")),
-                        "loss": dcfg.get("loss", {}), "init_from": args.init_from},
+                        "loss": dcfg.get("loss", {}), "init_from": args.init_from,
+                        "seed": args.seed},
             )
         except Exception as e:                                   # offline, quota, etc.
             print(f"wandb disabled ({e})")
