@@ -293,5 +293,158 @@
     "select_metric": "gt",
     "params_M": 5.04,
     "best_val_absrel": 0.1091
+  },
+  "abl-no_dsh": {
+    "ckpt": "C:/Tim/nature/unidepth2d/outputs/checkpoints/abl_no_dsh/best.pt",
+    "backbone": "efficientvit_b1.r224_in1k",
+    "recipe": "s4,s5,ray,range,prox,ownar,fov,cstm,trim,dws4,selgt",
+    "train_mix": {
+      "own": 0.4,
+      "nyu": 0.4,
+      "sun": 0.2
+    },
+    "zero_shot_clean": false,
+    "select_metric": "gt",
+    "params_M": 4.97,
+    "best_val_absrel": 0.10740000000000001
+  },
+  "abl-no_cstm": {
+    "ckpt": "C:/Tim/nature/unidepth2d/outputs/checkpoints/abl_no_cstm/best.pt",
+    "backbone": "efficientvit_b1.r224_in1k",
+    "recipe": "s4,s5,ray,range,prox,ownar,dsh,trim,dws4,selgt",
+    "train_mix": {
+      "own": 0.4,
+      "nyu": 0.4,
+      "sun": 0.2
+    },
+    "zero_shot_clean": false,
+    "select_metric": "gt",
+    "params_M": 5.04,
+    "best_val_absrel": 0.1044
+  },
+  "abl-no_fov": {
+    "ckpt": "C:/Tim/nature/unidepth2d/outputs/checkpoints/abl_no_fov/best.pt",
+    "backbone": "efficientvit_b1.r224_in1k",
+    "recipe": "s4,s5,ray,range,prox,ownar,cstm,dsh,trim,dws4,selgt",
+    "train_mix": {
+      "own": 0.4,
+      "nyu": 0.4,
+      "sun": 0.2
+    },
+    "zero_shot_clean": false,
+    "select_metric": "gt",
+    "params_M": 5.04,
+    "best_val_absrel": 0.1048
+  },
+  "abl-no_ownar": {
+    "ckpt": "C:/Tim/nature/unidepth2d/outputs/checkpoints/abl_no_ownar/best.pt",
+    "backbone": "efficientvit_b1.r224_in1k",
+    "recipe": "s4,s5,ray,range,prox,fov,cstm,dsh,trim,dws4,selgt",
+    "train_mix": {
+      "own": 0.4,
+      "nyu": 0.4,
+      "sun": 0.2
+    },
+    "zero_shot_clean": false,
+    "select_metric": "gt",
+    "params_M": 5.04,
+    "best_val_absrel": 0.1129
+  },
+  "abl-no_trim": {
+    "ckpt": "C:/Tim/nature/unidepth2d/outputs/checkpoints/abl_no_trim/best.pt",
+    "backbone": "efficientvit_b1.r224_in1k",
+    "recipe": "s4,s5,ray,range,prox,ownar,fov,cstm,dsh,dws4,selgt",
+    "train_mix": {
+      "own": 0.4,
+      "nyu": 0.4,
+      "sun": 0.2
+    },
+    "zero_shot_clean": false,
+    "select_metric": "gt",
+    "params_M": 5.04,
+    "best_val_absrel": 0.10625000000000001
+  },
+  "abl-no_own": {
+    "ckpt": "C:/Tim/nature/unidepth2d/outputs/checkpoints/abl_no_own/best.pt",
+    "backbone": "efficientvit_b1.r224_in1k",
+    "recipe": "s4,s5,ray,range,prox,ownar,fov,cstm,dsh,trim,dws4,selgt",
+    "train_mix": {
+      "nyu": 0.67,
+      "sun": 0.33
+    },
+    "zero_shot_clean": false,
+    "select_metric": "gt",
+    "params_M": 5.04,
+    "best_val_absrel": 0.0966
+  },
+  "abl-rep2": {
+    "ckpt": "C:/Tim/nature/unidepth2d/outputs/checkpoints/abl_rep2/best.pt",
+    "backbone": "efficientvit_b1.r224_in1k",
+    "recipe": "s4,s5,ray,range,prox,ownar,fov,cstm,dsh,trim,dws4,selgt",
+    "train_mix": {
+      "own": 0.4,
+      "nyu": 0.4,
+      "sun": 0.2
+    },
+    "zero_shot_clean": false,
+    "select_metric": "gt",
+    "params_M": 5.04,
+    "best_val_absrel": 0.11024999999999999
+  },
+  "v2smoke": {
+    "ckpt": "C:/Tim/nature/unidepth2d/outputs/checkpoints/_v2smoke/best.pt",
+    "backbone": "efficientvit_b1.r224_in1k",
+    "recipe": "s4,s5,ray,range,prox,ownar,cstm,dsh,trim,dws4,selgt",
+    "train_mix": {
+      "own": 0.4,
+      "nyu": 0.4,
+      "sun": 0.2
+    },
+    "zero_shot_clean": false,
+    "select_metric": "gt",
+    "params_M": 5.04,
+    "best_val_absrel": 0.4493
+  },
+  "b20dws-v2-s0": {
+    "ckpt": "C:/Tim/nature/unidepth2d/outputs/checkpoints/b20dws_v2_s0/best.pt",
+    "backbone": "efficientvit_b1.r224_in1k",
+    "recipe": "s4,s5,ray,range,prox,ownar,cstm,dsh,trim,dws4,selgt",
+    "train_mix": {
+      "own": 0.4,
+      "nyu": 0.4,
+      "sun": 0.2
+    },
+    "zero_shot_clean": false,
+    "select_metric": "gt",
+    "params_M": 5.04,
+    "best_val_absrel": 0.10364999999999999
+  },
+  "b20dws-v2-s1": {
+    "ckpt": "C:/Tim/nature/unidepth2d/outputs/checkpoints/b20dws_v2_s1/best.pt",
+    "backbone": "efficientvit_b1.r224_in1k",
+    "recipe": "s4,s5,ray,range,prox,ownar,cstm,dsh,trim,dws4,selgt",
+    "train_mix": {
+      "own": 0.4,
+      "nyu": 0.4,
+      "sun": 0.2
+    },
+    "zero_shot_clean": false,
+    "select_metric": "gt",
+    "params_M": 5.04,
+    "best_val_absrel": 0.10419999999999999
+  },
+  "b20dws-v2-s2": {
+    "ckpt": "C:/Tim/nature/unidepth2d/outputs/checkpoints/b20dws_v2_s2/best.pt",
+    "backbone": "efficientvit_b1.r224_in1k",
+    "recipe": "s4,s5,ray,range,prox,ownar,cstm,dsh,trim,dws4,selgt",
+    "train_mix": {
+      "own": 0.4,
+      "nyu": 0.4,
+      "sun": 0.2
+    },
+    "zero_shot_clean": false,
+    "select_metric": "gt",
+    "params_M": 5.04,
+    "best_val_absrel": 0.10185
   }
 }

@@ -25,6 +25,7 @@ Leaked: 50 via own-data rows, 3 via NYU-train rows (overlap 1). Baselines never 
 | tta | student-b20dws_last | 85.4 | 85.0 | -0.4 | 0.122 | 0.123 | 0.449 | 0.452 | 89.6 | 89.5 |
 | tta | student-b20dws_last+ms | 85.3 | 85.0 | -0.4 | 0.122 | 0.123 | 0.453 | 0.456 | 89.5 | 89.4 |
 | tta | student-b20dws_ft2_all_last+flip | 85.2 | 84.8 | -0.4 | 0.122 | 0.123 | 0.457 | 0.461 | 89.5 | 89.4 |
+| finetune | student-b20dws_ft2_rest_last__ft2rest | 85.0 | 84.6 | -0.4 | 0.123 | 0.124 | 0.455 | 0.459 | 89.4 | 89.3 |
 | finetune | student-b20dws_ft2_all_last__ft2all | 84.9 | 84.6 | -0.4 | 0.123 | 0.124 | 0.460 | 0.464 | 89.3 | 89.2 |
 | tta | student-b20dws_ft2_all_last | 84.9 | 84.6 | -0.4 | 0.123 | 0.124 | 0.460 | 0.464 | 89.3 | 89.2 |
 | finetune | student-b20dws_ft_ctrl_last__ftctrl | 85.0 | 84.6 | -0.4 | 0.123 | 0.124 | 0.461 | 0.465 | 89.3 | 89.2 |
@@ -35,3 +36,5 @@ Leaked: 50 via own-data rows, 3 via NYU-train rows (overlap 1). Baselines never 
 | tta | student-b20dws_ft2_all_last+sz576x768 | 79.3 | 79.2 | -0.1 | 0.164 | 0.164 | 0.489 | 0.488 | 87.9 | 87.8 |
 | tta | student-b20dws_last+sz576x768 | 77.6 | 77.5 | -0.0 | 0.172 | 0.172 | 0.505 | 0.504 | 88.5 | 88.3 |
 | bench | student-b20_last | 69.3 | 69.3 | -0.0 | 0.198 | 0.197 | 0.642 | 0.638 | 76.6 | 76.7 |
+| bench | yolo26n-depth+768+flip | 53.2 | 53.1 | -0.1 | 0.304 | 0.303 | 0.769 | 0.764 | 82.1 | 82.2 |
+| bench | yolo26n-depth+768 | 53.0 | 53.1 | +0.0 | 0.307 | 0.306 | 0.776 | 0.770 | 81.9 | 82.0 |
