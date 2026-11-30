@@ -196,7 +196,9 @@ def results_snapshot(wandb, project, tag):
     art = wandb.Artifact("results_tables", type="results")
     for f in ["docs/FINAL_RESULTS.md", "docs/EXPANDED_WORK.md", "docs/B20DWS_V1_FREEZE.md",
               "docs/B20DWS_V2_IMPROVED_PLAN.md", "results_ablation/summary.csv",
-              "results_depthart/summary.csv", "outputs/v2_vs_depthart.txt"]:
+              "results_depthart/summary.csv", "outputs/v2_vs_depthart.txt", "outputs/latency_fair.json",
+              "docs/figures/fig_acc_vs_params.png", "docs/figures/fig_scale_vs_shape.png",
+              "docs/figures/fig_latency.png"]:
         if os.path.exists(os.path.join(ROOT, f)):
             art.add_file(os.path.join(ROOT, f), name=f)
     run.log_artifact(art)
