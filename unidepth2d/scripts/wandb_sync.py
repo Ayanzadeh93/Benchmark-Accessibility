@@ -35,7 +35,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LOG = os.path.join(ROOT, "outputs", "ablation_b20.log")
 STATE = os.path.join(ROOT, "outputs", "wandb_sync_state.json")
 CKPT = os.path.join(ROOT, "outputs", "checkpoints")
-RES_DIRS = ["results_bench", "results_ablation", "results_expanded/noK", "results_bf1v2", "results_v2"]
+RES_DIRS = ["results_bench", "results_ablation", "results_expanded/noK", "results_bf1v2", "results_v2",
+            "results_depthart"]
 DATASETS = ["ibims", "nyu-filled", "diode", "eth3d", "sun-raw"]
 METRICS = ["d1", "d2", "d3", "arel", "sqrel", "rmse", "rmse_log", "silog", "d1_si"]
 FULL = "s4,s5,ray,range,prox,ownar,fov,cstm,dsh,trim,dws4,selgt".split(",")
@@ -194,7 +195,8 @@ def results_snapshot(wandb, project, tag):
                                                  "d1_si", "bf1_v2"], data=rows)})
     art = wandb.Artifact("results_tables", type="results")
     for f in ["docs/FINAL_RESULTS.md", "docs/EXPANDED_WORK.md", "docs/B20DWS_V1_FREEZE.md",
-              "docs/B20DWS_V2_IMPROVED_PLAN.md", "results_ablation/summary.csv"]:
+              "docs/B20DWS_V2_IMPROVED_PLAN.md", "results_ablation/summary.csv",
+              "results_depthart/summary.csv", "outputs/v2_vs_depthart.txt"]:
         if os.path.exists(os.path.join(ROOT, f)):
             art.add_file(os.path.join(ROOT, f), name=f)
     run.log_artifact(art)

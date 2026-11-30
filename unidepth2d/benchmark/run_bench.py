@@ -316,6 +316,52 @@ class Yolo26Depth:
         return {"depth": d.astype(np.float32), "conf": None, "points": None}
 
 
+class DepthARTMetric:
+    """DepthART (Xue et al., ACM MM 2026, Apache-2.0) indoor metric model, zero-shot, single image.
+
+    Spec: depthart-<s|b|l>. Code + checkpoints from $DEPTHART_ROOT, else Z:/Datasets/third_party/DepthART
+    (github.com/xuefeng-cvr/DepthART @ b307c12, HF Fengxue93/DepthART metric/depthart_metric_indoor_*_448.pth).
+    Uses the repo's own metric pipeline (metric/common.preprocess + metric/model.load_model): aspect-
+    preserving lower-bound resize to 640x480 (multiple of 32), intrinsics scaled with the image, ImageNet
+    normalisation, bilinear (align_corners=True) resize back to the input size - i.e. exactly
+    metric/infer_image.py. Gets the same GT intrinsics our students get. Selective scan runs through the
+    repo's pure-PyTorch reference path (the optional CUDA extension changes speed, not outputs).
+    """
+
+    def __init__(self, spec: str, device: str):
+        import sys
+        size = spec.split("-", 1)[1].lower()
+        if size not in ("s", "b", "l"):
+            raise SystemExit("depthart spec must be depthart-<s|b|l>")
+        root = os.environ.get("DEPTHART_ROOT", "Z:/Datasets/third_party/DepthART")
+        ckpt = os.path.join(root, "checkpoints", "metric", f"depthart_metric_indoor_{size}_448.pth")
+        if not os.path.isfile(ckpt):
+            raise SystemExit(f"{ckpt} not found")
+        sys.path.insert(0, os.path.join(root, "metric"))
+        try:
+            from common import make_K, preprocess        # DepthART repo modules
+            from model import load_model
+        finally:
+            sys.path.pop(0)
+        self._preprocess, self._make_K = preprocess, make_K
+        self.model = load_model(ckpt, size.upper(), "indoor", device)
+        self.device = device
+        self.name = f"depthart-{size}-indoor"
+
+    @torch.inference_mode()
+    def predict(self, rgb: np.ndarray, K: np.ndarray | None):
+        if K is None:
+            raise SystemExit("DepthART metric needs intrinsics (CamFT); dataset has no K")
+        H, W = rgb.shape[:2]
+        bgr = np.ascontiguousarray(rgb[..., ::-1])            # their preprocess expects cv2 BGR
+        Kf = self._make_K(float(K[0, 0]), float(K[1, 1]), float(K[0, 2]), float(K[1, 2]))
+        t, Kt = self._preprocess(bgr, Kf, 640, 480)
+        pred = self.model(t.to(self.device), Kt.to(self.device))[:, None]
+        pred = torch.nn.functional.interpolate(pred.float(), (H, W), mode="bilinear",
+                                               align_corners=True)[0, 0]
+        return {"depth": pred.cpu().numpy().astype(np.float32), "conf": None, "points": None}
+
+
 def build_model(spec: str, device: str, use_gt_cam: bool, res_level: int | None = None,
                 k_none_policy: str = "legacy"):
     """k_none_policy (A05) only affects torch students (student:/hybrid:/q:) evaluated
@@ -326,6 +372,8 @@ def build_model(spec: str, device: str, use_gt_cam: bool, res_level: int | None 
         return ExternalModel(spec, device)
     if spec.startswith("yolo26") and spec.split("@")[0].endswith("-depth"):
         return Yolo26Depth(spec, device)
+    if spec.startswith("depthart-"):
+        return DepthARTMetric(spec, device)
     if spec.startswith("student:"):
         rest = spec.split(":", 1)[1]
         opts = ""
