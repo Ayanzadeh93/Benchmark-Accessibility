@@ -1,0 +1,1 @@
+{"dataset": "diode", "model": "student-abl_rep1_last", "n_images": 325, "between_slope": 0.5520049333572388, "within_slope": 0.48404109477996826, "median_scale_bias_log": -0.2382488250732422, "between_corr": 0.803357077454553, "within_corr": 0.7316525022512437}

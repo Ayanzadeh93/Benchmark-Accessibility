@@ -471,7 +471,13 @@ def main():
     ap.add_argument("--no-k", action="store_true",
                     help="do not pass the dataset K to the models (K-less 'assumed default K' "
                          "eval of students); GT K is still used for the 3D metrics")
+    ap.add_argument("--k-scale", type=float, default=1.0,
+                    help="robustness: multiply fx, fy of the K given to the MODEL by this factor "
+                         "(principal point unchanged; 3D metrics still use the true K). "
+                         "Result file gets a __kscale<f> tag.")
     args = ap.parse_args()
+    if args.no_k and args.k_scale != 1.0:
+        raise SystemExit("--no-k and --k-scale are contradictory")
     if args.no_k and args.gt_cam:
         raise SystemExit("--no-k and --gt-cam are contradictory")
     results_dir = os.path.abspath(args.out_dir) if args.out_dir else RESULTS_DIR
@@ -496,7 +502,12 @@ def main():
         h, w = gt.shape
         gt_rays = protocol.rays_from_K(K, h, w) if K is not None else None
         for m in models:
-            out = m.predict(sample.rgb, None if args.no_k else K)
+            Km = K
+            if K is not None and args.k_scale != 1.0:
+                Km = np.array(K, dtype=np.float64, copy=True)
+                Km[0, 0] *= args.k_scale
+                Km[1, 1] *= args.k_scale
+            out = m.predict(sample.rgb, None if args.no_k else Km)
             pred = out["depth"]
             if pred.shape != (h, w):
                 pred = cv2.resize(pred, (w, h), interpolation=cv2.INTER_LINEAR)
@@ -567,7 +578,10 @@ def main():
             result["quantization"] = m.quant_stats
         if args.save_per_image:
             result["per_image"] = a["depth"]
-        tag = (f"__{args.tag}" if args.tag else "") + ("__noK" if args.no_k else "")
+        if args.k_scale != 1.0:
+            result["k_scale_to_model"] = args.k_scale
+        tag = ((f"__{args.tag}" if args.tag else "") + ("__noK" if args.no_k else "")
+               + (f"__kscale{args.k_scale:g}" if args.k_scale != 1.0 else ""))
         var = f"-{args.variant}" if args.variant else ""
         out_path = os.path.join(results_dir,
                                 f"{args.dataset}{var}__{m.name}{tag}.json")

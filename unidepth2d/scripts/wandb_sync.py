@@ -198,7 +198,12 @@ def results_snapshot(wandb, project, tag):
               "docs/B20DWS_V2_IMPROVED_PLAN.md", "results_ablation/summary.csv",
               "results_depthart/summary.csv", "outputs/v2_vs_depthart.txt", "outputs/latency_fair.json",
               "docs/figures/fig_acc_vs_params.png", "docs/figures/fig_scale_vs_shape.png",
-              "docs/figures/fig_latency.png"]:
+              "docs/figures/fig_latency.png", "docs/RANGE_RESULTS.md", "docs/figures/fig_range.png",
+              "docs/KPERT_RESULTS.md", "docs/figures/fig_kpert.png",
+              "docs/CORRECTION_RESULTS.md", "docs/figures/fig_correction.png",
+              "docs/ANCHOR_SIM_RESULTS.md", "docs/figures/fig_anchor_sim.png",
+              "docs/V2C_RESULTS.md", "docs/figures/fig_v2c.png",
+              "reports/Close range metric depth improvement.md"]:
         if os.path.exists(os.path.join(ROOT, f)):
             art.add_file(os.path.join(ROOT, f), name=f)
     run.log_artifact(art)

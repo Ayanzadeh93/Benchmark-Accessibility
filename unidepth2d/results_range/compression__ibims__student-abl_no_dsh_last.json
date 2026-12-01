@@ -1,0 +1,1 @@
+{"dataset": "ibims", "model": "student-abl_no_dsh_last", "n_images": 100, "between_slope": 0.7113254070281982, "within_slope": 0.7288821339607239, "median_scale_bias_log": -0.020229369401931763, "between_corr": 0.8837379080672542, "within_corr": 0.9074150228206688}

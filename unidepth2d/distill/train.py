@@ -124,10 +124,13 @@ def main():
     ap.add_argument("--data", default="legacy", choices=["legacy", "gt"],
                     help="legacy = own-only splits.json; gt = multi-source data_gt manifest")
     ap.add_argument("--backbone", default="", help="override student backbone (timm name)")
+    ap.add_argument("--decoder-channels", type=int, default=0, help="override student decoder width (0 = config)")
     ap.add_argument("--recipe", default="", help="comma list of technique tags: s4,s5,s6,s7,s8")
     ap.add_argument("--name", default="", help="registry name for this model (e.g. S4-edge)")
     ap.add_argument("--init-from", default="", help="warm-start student weights from this ckpt (strict=False)")
     ap.add_argument("--lr", type=float, default=0.0, help="override LR (0 = use config; use lower for fine-tune)")
+    ap.add_argument("--enc-lr-mult", type=float, default=1.0,
+                    help="v2-correction: encoder.* LR = lr x this (e.g. 0.1 for an anti-forgetting fine-tune)")
     ap.add_argument("--batch-size", type=int, default=0, help="override batch size (0 = use config)")
     ap.add_argument("--grad-accum", type=int, default=0, help="override grad accumulation (0 = use config)")
     ap.add_argument("--mix", default="", help="override data_gt.mix, e.g. 'own:0.5,nyu:0.5,sun:0' "
@@ -167,6 +170,8 @@ def main():
         cfg["student"]["use_intrinsics"] = True
     if args.backbone:
         cfg["student"]["backbone"] = args.backbone
+    if args.decoder_channels:
+        cfg["student"]["decoder_channels"] = args.decoder_channels
     if args.ckpt_subdir:
         dcfg["checkpoints_dir"] = os.path.join(dcfg["checkpoints_dir"], args.ckpt_subdir)
     if args.mix:
@@ -258,6 +263,18 @@ def main():
             cfg["student"]["rep4"] = True
         elif t == "selgt":                              # select checkpoints on mean(nyu, sun) val
             dcfg["select_metric"] = "gt"
+        # ── v2-correction tags (docs: reports/Close range metric depth improvement.md) ──
+        elif t == "invl1":                              # E1 trimmed inverse-depth L1 auxiliary
+            # 1.0: the raw term is ~0.03-0.1, i.e. ~10% of the total at this weight (smoke test)
+            dcfg["loss"]["inv_l1_weight"] = float(dcfg["loss"].get("inv_l1_weight", 1.0))
+        elif t == "trimnear":                           # E2 own-row trim never drops label < 2 m
+            dcfg["loss"]["trim_exempt_below_m"] = 2.0
+        elif t == "arkvid":                             # E3 xarkit split BY VIDEO (test %5==0 excluded)
+            cfg["data_gt"]["arkit_video_split"] = True
+        elif t == "nearos":                             # E3 oversample near scenes within each source
+            cfg["data_gt"]["near_oversample"] = {
+                "json": os.path.join(cfg["output"]["root"], "row_median_depth.json").replace("\\", "/"),
+                "thr_m": 1.5, "factor": 3.0}
         else:
             raise SystemExit(f"unknown recipe tag: {t}")
     check_recipe_compat(recipes, cfg)
@@ -268,6 +285,7 @@ def main():
     dsh_beta = float(dcfg["loss"].get("scale_head_beta", 0.05))
     trim_frac = float(dcfg["loss"].get("trim_frac_own", 0.0))
     trim_start = int(dcfg["loss"].get("trim_start_epoch", 1))
+    trim_exempt = float(dcfg["loss"].get("trim_exempt_below_m", 0.0))
     dshft = bool(dcfg.get("dshft", False))
     device = dcfg.get("device", "cuda")
     if device == "cuda" and not torch.cuda.is_available():
@@ -309,8 +327,17 @@ def main():
                         num_workers=int(dcfg.get("num_workers", 4)), pin_memory=True)
     print(f"train={len(train_ds)} val={len(val_ds)} batches/epoch={len(train_ld)}")
 
-    opt = torch.optim.AdamW(model.parameters(), lr=float(dcfg["lr"]),
-                            weight_decay=float(dcfg["weight_decay"]))
+    if args.enc_lr_mult != 1.0:     # v2-correction fine-tune vehicle: slower encoder (anti-forgetting)
+        enc = [p for n, p in model.named_parameters() if n.startswith("encoder.")]
+        rest = [p for n, p in model.named_parameters() if not n.startswith("encoder.")]
+        assert enc, "--enc-lr-mult: no parameters named encoder.*"
+        print(f"enc-lr-mult {args.enc_lr_mult}: {sum(p.numel() for p in enc)} encoder params")
+        opt = torch.optim.AdamW([{"params": enc, "lr": float(dcfg["lr"]) * args.enc_lr_mult},
+                                 {"params": rest, "lr": float(dcfg["lr"])}],
+                                weight_decay=float(dcfg["weight_decay"]))
+    else:
+        opt = torch.optim.AdamW(model.parameters(), lr=float(dcfg["lr"]),
+                                weight_decay=float(dcfg["weight_decay"]))
     epochs = int(dcfg["epochs"])
     accum = int(dcfg.get("grad_accum", 1))
     icd_w = float(dcfg.get("icd_weight", 0.0))              # N5 flip-consistency weight (0 = off)
@@ -404,7 +431,8 @@ def main():
                 # C4 trim: own (is_gt=0) rows, from trim_start epoch; s* above is pre-trim
                 valid_loss = valid
                 if trim_frac > 0 and epoch >= trim_start:
-                    valid_loss = trim_mask_own(pred_log.detach(), target_log, valid, is_gt, trim_frac)
+                    valid_loss = trim_mask_own(pred_log.detach(), target_log, valid, is_gt, trim_frac,
+                                               exempt_below_m=trim_exempt)
                 has_sig = getattr(model, "uncertainty_head", False)
                 pred_logsigma = out[:, 1:2] if has_sig else None
                 n_bins = getattr(model, "bins", 0)
