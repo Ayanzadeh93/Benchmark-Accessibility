@@ -1,0 +1,1 @@
+{"dataset": "eth3d", "model": "student-v2c_E0_last", "n_images": 219, "between_slope": 0.5965935587882996, "within_slope": 0.8264175057411194, "median_scale_bias_log": 0.013975679874420166, "between_corr": 0.6786208159034806, "within_corr": 0.9394039152934462}

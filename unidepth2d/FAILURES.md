@@ -182,3 +182,37 @@ Mean ± sample std of 3 runs (v1) and 3 seeds (v2). A regression = v2 worse than
 the pooled std. **No metric regressed.** v2 is better beyond noise on IBims δ1/AbsRel/RMSE/δ1-SI,
 DIODE δ1/AbsRel/RMSE and SUN δ1/δ1-SI; everything else (ETH3D, NYU) is within noise.
 Source: `results_bench/`, `results_ablation/`, `results_v2/`.
+
+---
+
+## 6. Close-range (0–2 m) fixes for v2 — all NEGATIVE (2026-11-30 … 12-01)
+
+Problem: v2 predicts 0–2 m too far. The teacher (UniDepthV2-L) is unbiased there, so the cause is
+student **depth compression** (log–log slopes teacher → v2: IBims .92 → .76, DIODE .97 → .58,
+ETH3D .95 → .63, ARKit .85 → .44). Positive diagnostics (range eval, compression, teacher check,
+phone anchor-scale sim, gated protocol `scripts/v3_report.py`) are on `main`. Everything below
+failed the gated protocol (primary: pooled 0–2 m δ1 + too-far rate; mechanism: span shrinks AND
+slope rises ≥ 0.02; Holm non-inferiority at 2–10 m) and is kept here only.
+
+| # | Tried | Files | Result |
+|---|---|---|---|
+| 6.1 | C1 post-hoc per-pixel near LUT fitted on ARKitScenes (global / reverse / inverse / flat-prior) | `benchmark/near_correction.py`, `scripts/run_correction.sh`, `scripts/correction_report.py`, `corrections/`, `results_correction/`, `docs/CORRECTION_RESULTS.md` | 0/20 set×variant cells adoptable: 0–1 m +16…+31 δ1 but 1–10 m loses more (global −22…−47 room δ1) |
+| 6.2 | D3 per-image median-pivot expansion (xp-within / xp-both) | `benchmark/expand_correction.py`, `corrections_expand/`, `results_d3/`, `docs/V2C_RESULTS_d3.md` | within ≈ no-op (k ≈ 1.00–1.04); both −16.5 near, NI fails |
+| 6.3 | E1 trimmed inverse-depth L1 (`invl1`), 10-ep fine-tune | `scripts/run_v2c_screen.sh`, `docs/V2C_RESULTS_e1.md` | +0.3 near δ1, slopes unchanged → no decompression |
+| 6.4 | E3 ARKitScenes by-video + near oversampling (`arkvid,nearos`) | `scripts/row_median_depth.py`, `docs/V2C_RESULTS_e3.md` | pivot shift to too-near: DIODE scale ×0.74, DIODE −9.2, pooled 2–3 m −11, corridor FA +11.5 pp |
+| 6.5 | E5 own-heavy mix (own .6 / NYU .25 / SUN .15) | `docs/V2C_RESULTS_screen.md` | near +0.4 (n.s.), slopes unchanged, 2–10 m −1…−2 |
+| 6.6 | B2 capacity: EfficientViT-B2 + dec 128 (15.7M), 40 ep | `scripts/run_b2_capacity.sh`, `docs/V2C_RESULTS_b2.md` | in-domain better (NYU +1.6, SUN +2.1), slopes unchanged 0/3, pooled 3–5 m −6.9 → compression is NOT a capacity limit |
+| 6.7 | E6 + Hypersim GT 15 % (7,013 frames), 10-ep fine-tune | `docs/V2C_RESULTS_e6.md` | pooled 0–2 m δ1 −6.3, too-far +8.1 pp, ARKit ×1.25 → ×1.30; 3–5 m +4.9 → pivot shift toward far |
+| 6.8 | WiSE-FT interpolation | `scripts/wise_ft.py` | never run (no arm improved near enough to interpolate) |
+
+E0 (control fine-tune, `V2C_RESULTS_e0check.md`) and the protocol self-test (`V2C_RESULTS_selftest.md`)
+belong to the screen series and are stored with it. Training-code options used only by these
+runs (`invl1`, `trimnear`, `arkvid`, `nearos`, `--enc-lr-mult`, `--decoder-channels`) are off by
+default; the code stays in `distill/` on both branches so the runs are reproducible.
+
+Still open (not failures): v2 + Hypersim trained **from scratch** (`scripts/run_v2hyp_scratch.sh`,
+running 2026-12-01) and HM3D close-range renders (`scripts/render_hm3d.py`, `scripts/run_vT2.sh`).
+Earlier failures moved off `main` on 2026-12-01: `results_finetune/`, `results_tta/`,
+`results_expanded/`, `scripts/expanded/`, `scripts/run_finetune_*.sh`, `scripts/compare_finetune.py`,
+`scripts/run_tta_eval.sh`, `scripts/run_s19_probe.ps1`, `scripts/run_s21_probe.ps1`,
+`docs/B20_FINETUNE_RESULTS.md` (sections 1.4, 1.5, 1.6, 1.8 above).

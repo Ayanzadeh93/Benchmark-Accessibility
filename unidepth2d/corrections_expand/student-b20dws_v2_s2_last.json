@@ -1,0 +1,11 @@
+{
+ "model": "student-b20dws_v2_s2_last",
+ "spec": "student:C:/Tim/nature/unidepth2d/outputs/checkpoints/b20dws_v2_s2_last/best.pt",
+ "k_w": 1.040838599205017,
+ "k_b": 0.5791144148357386,
+ "mu": -0.10075246992180557,
+ "mu_m": 0.9041568111949654,
+ "n_images": 489,
+ "fit": "ARKitScenes dev videos crc32%5==1",
+ "date": "2026-11-30 08:24"
+}

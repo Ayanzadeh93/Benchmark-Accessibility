@@ -1,0 +1,1 @@
+{"dataset": "arkit-heldout", "model": "student-v2c_E1_last", "n_images": 629, "between_slope": 0.38948923349380493, "within_slope": 0.47381728887557983, "median_scale_bias_log": 0.21607047319412231, "between_corr": 0.4454894171044716, "within_corr": 0.6456673483504919}
