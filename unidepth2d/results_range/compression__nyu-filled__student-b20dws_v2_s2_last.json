@@ -1,0 +1,1 @@
+{"dataset": "nyu-filled", "model": "student-b20dws_v2_s2_last", "n_images": 654, "between_slope": 0.8911455869674683, "within_slope": 0.7974531054496765, "median_scale_bias_log": 0.0020438432693481445, "between_corr": 0.9376168407804459, "within_corr": 0.9272552827642901}

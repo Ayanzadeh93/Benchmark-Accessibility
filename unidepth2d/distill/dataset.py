@@ -158,13 +158,24 @@ class MultiSourceDataset(Dataset):
         for r in rows:
             by_src.setdefault(r["source"], []).append(r)
         picked: List[dict] = []
+        arkit_vid = bool(dg.get("arkit_video_split", False))
         for src, rs in sorted(by_src.items()):
             rs = sorted(rs, key=lambda r: r["id"])
-            rng.shuffle(rs)
+            rng.shuffle(rs)                     # always consume the shared RNG: later sources unchanged
+            if arkit_vid and src == "xarkit":
+                # v2-correction 'arkvid': split BY VIDEO (ids xarkit_<vid>_<ts>), matching
+                # benchmark/near_correction.py: crc32(vid)%5==0 = TEST (never trained/validated on),
+                # ==1 = dev (val), rest = train. The default per-frame split leaks videos.
+                import zlib
+                def bucket(r):
+                    return zlib.crc32(r["id"].split("_")[1].encode()) % 5
+                picked.extend([r for r in rs if (bucket(r) == 1 if split == "val" else bucket(r) >= 2)])
+                continue
             n_val = max(1, int(round(len(rs) * val_frac)))
             picked.extend(rs[:n_val] if split == "val" else rs[n_val:])
         self.rows = picked
         self.sources = [r["source"] for r in self.rows]
+        self.cfg_near_os = dg.get("near_oversample") or None
 
         # fallback intrinsics per source (e.g. sun_intrinsics.json)
         self.fallback_intr: Dict[str, Dict[str, list]] = {}
@@ -563,4 +574,17 @@ class MultiSourceDataset(Dataset):
         from collections import Counter
         counts = Counter(self.sources)
         total_mix = sum(mix.get(s, 0.0) for s in counts) or 1.0
-        return [mix.get(s, 0.0) / total_mix / counts[s] for s in self.sources]
+        no = self.cfg_near_os
+        if not no:
+            return [mix.get(s, 0.0) / total_mix / counts[s] for s in self.sources]
+        # v2-correction 'nearos': within each source, rows whose label median depth < thr_m are
+        # drawn `factor` x as often; the SOURCE mix is unchanged (renormalised per source).
+        med = json.load(open(no["json"], encoding="utf-8"))
+        f = [float(no["factor"]) if med.get(r["id"], 99.0) < float(no["thr_m"]) else 1.0 for r in self.rows]
+        fsum = Counter()
+        for s, fi in zip(self.sources, f):
+            fsum[s] += fi
+        near_share = {s: sum(fi for s2, fi in zip(self.sources, f) if s2 == s and fi > 1) / fsum[s] for s in fsum}
+        print(f"nearos: drawn share of near rows per source = "
+              + ", ".join(f"{s}:{v:.2f}" for s, v in sorted(near_share.items())))
+        return [mix.get(s, 0.0) / total_mix * fi / fsum[s] for s, fi in zip(self.sources, f)]

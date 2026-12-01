@@ -10,6 +10,7 @@ All terms respect a validity mask and (optionally) per-pixel teacher confidence.
 
 from __future__ import annotations
 
+import math
 from typing import Optional
 
 import torch
@@ -490,6 +491,43 @@ def median_align(pred_log: torch.Tensor, target_log: torch.Tensor, valid: torch.
     return pred_log.float() - m
 
 
+def inverse_depth_l1_loss(pred_log: torch.Tensor, target_log: torch.Tensor, w: torch.Tensor,
+                          is_gt: Optional[torch.Tensor] = None, min_depth_m: float = 0.3,
+                          trim_frac: float = 0.2) -> torch.Tensor:
+    """v2-correction E1: L1 on inverse depth (1/m), an auxiliary next to SILog.
+
+    Depth Pro (ICLR 2025, Table 10) found inverse-depth supervision beats log depth at 0-1 / 1-2 m
+    (+3.0 / +2.6 delta1) with <=0.2 change at >=4 m: a fixed relative error costs ~1/z, so near
+    structure gets geometric (not band-tuned) emphasis. Depth is clamped at ``min_depth_m`` for this
+    term so the 0.2 m floor cannot dominate. Pseudo-label rows (is_gt=0) drop their top ``trim_frac``
+    per-image residuals (Depth Pro trims its real-data loss the same way); GT rows are never trimmed.
+    w: per-pixel float weight (mask x dataset weight). Under dsh, pred_log is already median-aligned
+    with a stop-grad scale, so this term shapes structure, not the scale head."""
+    lo = math.log(min_depth_m)
+    ip = torch.exp(-pred_log.float().clamp(min=lo))
+    it = torch.exp(-target_log.float().clamp(min=lo))
+    r = (ip - it).abs()
+    wf = w.float()
+    if trim_frac > 0:
+        B = r.shape[0]
+        keep = torch.ones_like(wf)
+        gt = (is_gt.view(-1).bool() if is_gt is not None
+              else torch.zeros(B, dtype=torch.bool, device=r.device))
+        with torch.no_grad():
+            for b in range(B):
+                if bool(gt[b]):
+                    continue
+                vals = r[b][wf[b] > 0]
+                n = int(vals.numel())
+                if n < 10:
+                    continue
+                k = max(1, min(n, int(round((1.0 - trim_frac) * n))))
+                tau = torch.kthvalue(vals.detach(), k).values
+                keep[b] = (r[b] <= tau).float()
+        wf = wf * keep
+    return (r * wf).sum() / wf.sum().clamp(min=1.0)
+
+
 @torch.no_grad()
 def trim_mask_own(
     p_al: torch.Tensor,
@@ -498,6 +536,7 @@ def trim_mask_own(
     is_gt: Optional[torch.Tensor],
     frac: float = 0.10,
     min_valid: int = 10,
+    exempt_below_m: float = 0.0,
 ) -> torch.Tensor:
     """b20 C4: drop the top-``frac`` scale-aligned residuals of pseudo-label (is_gt=0) rows.
 
@@ -526,7 +565,10 @@ def trim_mask_own(
             continue
         k = max(1, min(n, int(round((1.0 - frac) * n))))
         tau = torch.kthvalue(vals, k).values
-        out[b] = v[b] & (rho[b] <= tau)
+        keep = rho[b] <= tau
+        if exempt_below_m > 0:      # v2-correction 'trimnear': never trim near-label pixels
+            keep = keep | (target_log[b].float() < math.log(exempt_below_m))
+        out[b] = v[b] & keep
     return out
 
 
@@ -561,6 +603,9 @@ class DistillLoss(torch.nn.Module):
         # N-view consensus spread sigma (build_consensus_scale.py): w_i = 1/(1+(sigma_i/tau)^2).
         self.scale_rel = bool(lc.get("scale_rel", False))
         self.scale_rel_tau = float(lc.get("scale_rel_tau", 0.05))
+        self.inv_l1_w = float(lc.get("inv_l1_weight", 0.0))          # v2-correction E1
+        self.inv_trim = float(lc.get("inv_trim_frac", 0.2))
+        self.inv_min_m = float(lc.get("inv_min_depth_m", 0.3))
         self.use_conf = bool(cfg["distill"].get("use_teacher_confidence", True))
         self.nll_active = True   # train.py toggles False for warmup epochs
         s = cfg["student"]
@@ -606,6 +651,11 @@ class DistillLoss(torch.nn.Module):
             g = gradient_matching_loss(pred_log, target_log, eff_mask, self.grad_scales, conf_arg, use_conf)
             terms["grad"] = g.detach()
             loss = loss + self.grad_w * g
+        if self.inv_l1_w > 0:
+            il = inverse_depth_l1_loss(pred_log, target_log, eff_mask.float(), is_gt,
+                                       self.inv_min_m, self.inv_trim)
+            terms["inv_l1"] = il.detach()
+            loss = loss + self.inv_l1_w * il
         # Auxiliary terms receive the SAME composite per-pixel weight as the metric anchor.
         # Previously they used the raw `mask`, so a recipe's own weighting (e.g. S6's rank
         # confidence) never reached the term it targeted — a half-wired ablation (audit finding).
